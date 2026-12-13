@@ -3,20 +3,33 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .serializers import BillingRunRequestSerializer
+from .services import create_invoices, send_outstanding_emails
 
-# --- Stub endpoints ---
-# These exist so the wired billing UI behaves correctly. The real monthly
-# billing run is part of Task B.
 
 class BillingRunView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        if not hasattr(request.user, 'company_admin'):
+            return Response(
+                {'detail': 'Only company admins can run billing.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = BillingRunRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        period_start = serializer.validated_data['month']
+
+        company = request.user.company_admin.company
+        run = create_invoices(company, period_start, triggered_by=request.user)
+        all_sent = send_outstanding_emails(company, period_start)
+
         return Response({
-            'run_id': 'stub',
-            'invoices_generated': 0,
-            'status': 'completed',
-        })
+            'run_id': str(run.pk),
+            'invoices_generated': run.invoices.count(),
+            'status': 'completed' if all_sent else 'completed_with_email_failures',
+        }, status=status.HTTP_201_CREATED)
 
 
 class InvoiceListView(APIView):
