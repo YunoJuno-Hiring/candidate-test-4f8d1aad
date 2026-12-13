@@ -17,6 +17,15 @@ Three models: `BillingRun` (who billed which company, for which month) → `Invo
 - **Trade-off: late approvals.** Hours approved after a month has been invoiced stay unbilled, as issued invoices don't change. They are easy to query, and supplementary invoices would be the next step.
 - **Left out:** VAT, multiple currencies, legal invoice numbering, credit notes and payment status.
 
+### Idempotency and Email Failures
+Invoices are committed first, then emailed. A mail failure can't undo an invoice, and nobody is emailed about an invoice that was rolled back.
+
+- **If an email fails,** the invoice stays, the error is logged, and the other emails still go out. The run returns `completed_with_email_failures`.
+- **Running the month again is the retry.** It creates no duplicate invoices and only sends emails with no sent timestamp. This also covers a crash between saving the invoices and emailing them.
+- **Overlapping runs don't double-send.** Each invoice is locked while its emails go out, and a second run skips it.
+- **Trade-off: a duplicate email is possible, a silently lost one isn't.** If the process dies after sending but before the timestamp is saved, a retry sends that invoice's emails again. I preferred that to marking emails as sent before they are.
+- **Limitations:** retries are manual and use the address saved on the invoice, so correcting a wrong address on a profile doesn't fix an existing invoice. Sending also happens during the request, so a large run would be slow. A background queue with automatic retries would be the next step.
+
 ### Blockers
 - `task frontend` failed on a fresh clone because Vite wasn't installed. The task only runs `pnpm run dev`, and the README setup steps don't mention installing the frontend dependencies.
     - Fixed locally by running `pnpm --dir frontend install --frozen-lockfile` once inside the nix dev shell (`nix develop`), then `task frontend` as normal. No changes to the Vite config or any other project files were needed.
