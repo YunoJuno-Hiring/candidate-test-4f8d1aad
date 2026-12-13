@@ -43,6 +43,7 @@ If more time were available to work on the project, I would prioritize the follo
    - The page opens on the current month, which can't be billed until it ends. Running it shows "Billing run failed. Please try again." instead of the API's reason. I would show that reason and default to the previous month.
 - Background email queue
    - Send invoice emails from a queue (e.g. AWS SQS) with a separate worker, so billing runs don't wait on the mail server. Failed emails would retry automatically, and repeated failures would go to a dead-letter queue. SQS can deliver a message more than once, so the worker would still check the sent timestamps before sending.
+- On the invoice detail UI - show invoice information in a more user-friendly manner, rather than as raw JSON 
 - Confirm whether billing runs for the current month are desired:
    - The current functionality prevents invoices for the current month from being generated. If this is expected, the existing code will need to be modified to allow for these
 - Show email failures on the Billing page
