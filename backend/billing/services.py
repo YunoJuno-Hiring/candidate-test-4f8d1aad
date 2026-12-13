@@ -7,10 +7,9 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import Company
+from billing.emails import send_invoice_email
+from billing.models import BillingRun, Invoice, InvoiceLine, calculate_line_amount
 from contracts.models import TimesheetEntry
-
-from .emails import send_invoice_email
-from .models import BillingRun, Invoice, InvoiceLine, calculate_line_amount
 
 logger = logging.getLogger(__name__)
 

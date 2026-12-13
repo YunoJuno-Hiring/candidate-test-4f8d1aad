@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Invoice, InvoiceLine
+from billing.models import Invoice, InvoiceLine
 
 
 class MonthSerializer(serializers.Serializer):

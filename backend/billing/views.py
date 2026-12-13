@@ -5,14 +5,14 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Invoice
-from .serializers import (
+from billing.models import Invoice
+from billing.serializers import (
     BillingRunRequestSerializer,
     InvoiceDetailSerializer,
     InvoiceListSerializer,
     MonthSerializer,
 )
-from .services import create_invoices, send_outstanding_emails
+from billing.services import create_invoices, send_outstanding_emails
 
 
 class BillingRunView(APIView):

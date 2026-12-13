@@ -1,5 +1,6 @@
 from django.urls import path
-from . import views
+
+from billing import views
 
 urlpatterns = [
     path('billing/runs/', views.BillingRunView.as_view(), name='billing-run'),
