@@ -1,10 +1,17 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Invoice
-from .serializers import BillingRunRequestSerializer, InvoiceListSerializer, MonthSerializer
+from .serializers import (
+    BillingRunRequestSerializer,
+    InvoiceDetailSerializer,
+    InvoiceListSerializer,
+    MonthSerializer,
+)
 from .services import create_invoices, send_outstanding_emails
 
 
@@ -33,21 +40,20 @@ class BillingRunView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
+def get_visible_invoices(user):
+    """Admins see their company's invoices; freelancers see their own."""
+    if hasattr(user, 'company_admin'):
+        return Invoice.objects.filter(company=user.company_admin.company)
+    if hasattr(user, 'freelancer'):
+        return Invoice.objects.filter(freelancer=user.freelancer)
+    raise PermissionDenied('Only company admins and freelancers can view invoices.')
+
+
 class InvoiceListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        # Admins see their company's invoices; freelancers see their own.
-        user = request.user
-        if hasattr(user, 'company_admin'):
-            invoices = Invoice.objects.filter(company=user.company_admin.company)
-        elif hasattr(user, 'freelancer'):
-            invoices = Invoice.objects.filter(freelancer=user.freelancer)
-        else:
-            return Response(
-                {'detail': 'Only company admins and freelancers can view invoices.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        invoices = get_visible_invoices(request.user)
 
         serializer = MonthSerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
@@ -59,4 +65,6 @@ class InvoiceDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        # Someone else's invoice is a 404, so its existence isn't revealed.
+        invoice = get_object_or_404(get_visible_invoices(request.user), pk=pk)
+        return Response(InvoiceDetailSerializer(invoice).data)

@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Invoice
+from .models import Invoice, InvoiceLine
 
 
 class MonthSerializer(serializers.Serializer):
@@ -22,3 +22,16 @@ class InvoiceListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Invoice
         fields = ['id', 'company_name', 'freelancer_name', 'period_start', 'total', 'created_at']
+
+
+class InvoiceLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InvoiceLine
+        fields = ['date', 'hours', 'daily_rate', 'amount']
+
+
+class InvoiceDetailSerializer(InvoiceListSerializer):
+    lines = InvoiceLineSerializer(many=True, read_only=True)
+
+    class Meta(InvoiceListSerializer.Meta):
+        fields = [*InvoiceListSerializer.Meta.fields, 'lines']
