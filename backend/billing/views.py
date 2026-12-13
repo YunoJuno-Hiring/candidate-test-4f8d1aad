@@ -3,7 +3,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import BillingRunRequestSerializer
+from .models import Invoice
+from .serializers import BillingRunRequestSerializer, InvoiceListSerializer, MonthSerializer
 from .services import create_invoices, send_outstanding_emails
 
 
@@ -36,7 +37,22 @@ class InvoiceListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response([])
+        # Admins see their company's invoices; freelancers see their own.
+        user = request.user
+        if hasattr(user, 'company_admin'):
+            invoices = Invoice.objects.filter(company=user.company_admin.company)
+        elif hasattr(user, 'freelancer'):
+            invoices = Invoice.objects.filter(freelancer=user.freelancer)
+        else:
+            return Response(
+                {'detail': 'Only company admins and freelancers can view invoices.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = MonthSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        invoices = invoices.filter(period_start=serializer.validated_data['month'])
+        return Response(InvoiceListSerializer(invoices, many=True).data)
 
 
 class InvoiceDetailView(APIView):
