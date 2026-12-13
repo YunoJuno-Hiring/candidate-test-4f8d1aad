@@ -46,7 +46,7 @@ def get_visible_invoices(user):
         return Invoice.objects.filter(company=user.company_admin.company)
     if hasattr(user, 'freelancer'):
         return Invoice.objects.filter(freelancer=user.freelancer)
-    raise PermissionDenied('Only company admins and freelancers can view invoices.')
+    raise PermissionDenied('Only company admins and freelancers can view their associated invoices.')
 
 
 class InvoiceListView(APIView):
